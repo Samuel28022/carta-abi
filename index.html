@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para Abi • Cerrando el 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #060812;
+      --bg-mid: #121a33;
+      --gold: #d4af37;
+      --gold-light: #f3e5ab;
+      --red-warm: #e63946;
+      --yellow-warm: #ffd166;
+      --paper: #fcf8ee;
+      --ink: #2c2825;
+      --accent: #a67c52;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top, var(--bg-mid) 0%, var(--bg-dark) 72%);
+      color: var(--gold-light);
+      font-family: 'Montserrat', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    canvas#sky {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .floating-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .float-emoji {
+      position: absolute;
+      bottom: -40px;
+      font-size: 1.5rem;
+      animation: floatUp linear forwards;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.7) rotate(0deg); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(-112vh) scale(1.25) rotate(22deg); opacity: 0; }
+    }
+
+    .hug-btn {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 50;
+      background: linear-gradient(135deg, rgba(230, 57, 70, 0.28), rgba(212, 175, 55, 0.25));
+      border: 1px solid rgba(243, 229, 171, 0.6);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .hug-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 10px 28px rgba(230, 57, 70, 0.35);
+    }
+
+    .hug-btn:active { transform: scale(0.96); }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 720px;
+      padding: 24px 16px 70px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .envelope-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .envelope-screen.hidden {
+      opacity: 0;
+      transform: translateY(-30px) scale(0.95);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .subtitle-top {
+      font-size: 0.75rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+      opacity: 0.95;
+    }
+
+    .intro-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.9rem, 4.5vw, 2.7rem);
+      font-weight: 400;
+      margin-bottom: 34px;
+      text-shadow: 0 0 24px rgba(212, 175, 55, 0.25);
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 300px;
+      height: 200px;
+      cursor: pointer;
+      perspective: 1000px;
+      animation: gentleFloat 3.6s ease-in-out infinite;
+    }
+
+    .envelope-wrapper.locked { cursor: not-allowed; }
+
+    .envelope-wrapper.shake {
+      animation: shakeLock 0.45s ease;
+    }
+
+    @keyframes shakeLock {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-9px) rotate(-1.5deg); }
+      40% { transform: translateX(9px) rotate(1.5deg); }
+      60% { transform: translateX(-6px) rotate(-1deg); }
+      80% { transform: translateX(6px) rotate(1deg); }
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .envelope {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #e8dec8;
+      border-radius: 6px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+    }
+
+    .flap {
+      position: absolute;
+      top: 0; left: 0;
+      width: 0; height: 0;
+      border-left: 150px solid transparent;
+      border-right: 150px solid transparent;
+      border-top: 110px solid #dfd2b5;
+      transform-origin: top;
+      transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 4;
+    }
+
+    .envelope-wrapper.open .flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .pocket {
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 0; height: 0;
+      border-left: 150px solid #ece3ce;
+      border-right: 150px solid #e3d7be;
+      border-top: 100px solid transparent;
+      border-bottom: 100px solid #dfd2b5;
+      border-radius: 0 0 6px 6px;
+      z-index: 3;
+    }
+
+    .wax-seal {
+      position: absolute;
+      top: 86px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #c93b3b, #6e1515);
+      border: 2px solid rgba(255, 215, 140, 0.5);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-light);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      z-index: 5;
+      transition: transform 0.4s ease, opacity 0.4s ease;
+    }
+
+    .envelope-wrapper:not(.locked):hover .wax-seal { transform: translateX(-50%) scale(1.1); }
+    .envelope-wrapper.open .wax-seal { opacity: 0; transform: translateX(-50%) scale(1.3); }
+
+    .tap-hint {
+      margin-top: 22px;
+      font-size: 0.84rem;
+      letter-spacing: 0.1em;
+      color: rgba(243, 229, 171, 0.88);
+      animation: pulse 2.2s infinite;
+    }
+
+    @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+    .lock-box {
+      margin-top: 16px;
+      background: rgba(15, 22, 42, 0.82);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      border-radius: 14px;
+      padding: 14px 20px;
+      backdrop-filter: blur(8px);
+      max-width: 380px;
+    }
+
+    .lock-timer {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.9rem;
+      font-weight: 600;
+      color: var(--yellow-warm);
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    .lock-status {
+      font-size: 0.75rem;
+      color: rgba(243, 229, 171, 0.8);
+      margin-top: 4px;
+    }
+
+    .letter-container {
+      width: 100%;
+      opacity: 0;
+      transform: translateY(40px);
+      pointer-events: none;
+      transition: opacity 0.9s ease, transform 0.9s ease;
+      display: none;
+    }
+
+    .letter-container.visible {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .distance-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 22, 42, 0.78);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 14px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(8px);
+      gap: 10px;
+    }
+
+    .city-clock { text-align: center; flex: 1; }
+    .city-name { font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold); }
+    .city-time { font-family: 'Cormorant Garamond', serif; font-size: 1.45rem; font-weight: 600; color: #fff; }
+
+    .distance-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .distance-line span {
+      background: #0d1326;
+      padding: 0 8px;
+      font-size: 0.7rem;
+      color: var(--gold-light);
+      white-space: nowrap;
+    }
+
+    .letter-paper {
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: clamp(28px, 6vw, 54px);
+      box-shadow: 0 25px 65px rgba(0, 0, 0, 0.7), 0 0 35px rgba(212, 175, 55, 0.12);
+      position: relative;
+      border: 1px solid rgba(166, 124, 82, 0.28);
+    }
+
+    .letter-header {
+      text-align: center;
+      border-bottom: 1px solid rgba(166, 124, 82, 0.3);
+      padding-bottom: 18px;
+      margin-bottom: 26px;
+    }
+
+    .letter-date {
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .letter-salutation {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.1rem;
+      font-weight: 600;
+      margin-top: 6px;
+      color: #1f1c19;
+    }
+
+    .letter-body p {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.28rem;
+      line-height: 1.78;
+      margin-bottom: 18px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.85s ease, transform 0.85s ease;
+    }
+
+    .letter-body p.show { opacity: 1; transform: translateY(0); }
+
+    .controls-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid rgba(166, 124, 82, 0.55);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .stars-box {
+      margin-top: 22px;
+      background: rgba(15, 22, 42, 0.84);
+      border: 1px solid rgba(212, 175, 55, 0.38);
+      border-radius: 14px;
+      padding: 22px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+
+    .stars-box h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.55rem;
+      color: var(--gold-light);
+      margin-bottom: 6px;
+    }
+
+    .stars-box p { font-size: 0.82rem; opacity: 0.88; margin-bottom: 16px; }
+
+    .stars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .star-pill {
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: var(--gold-light);
+      padding: 12px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .star-pill:hover { transform: translateY(-2px); background: rgba(212, 175, 55, 0.26); }
+    .star-pill.opened {
+      background: linear-gradient(135deg, #ffd166, #d4af37);
+      color: #14192a;
+      font-weight: 600;
+    }
+
+    .wish-display {
+      min-height: 46px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.28rem;
+      font-style: italic;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .actions-final {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 22px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ffd166, #d4af37);
+      color: #111524;
+      border: none;
+      padding: 12px 26px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.3);
+      transition: transform 0.2s;
+    }
+
+    .btn-primary:hover { transform: translateY(-2px); }
+  </style>
+</head>
+<body>
+  <canvas id="sky"></canvas>
+  <div class="floating-layer" id="floatingLayer"></div>
+
+  <button class="hug-btn" onclick="sendHug()">
+    <span>🫶🏽</span>
+    <span>Enviar un abrazo</span>
+  </button>
+
+  <main class="stage">
+    <section class="envelope-screen" id="envelopeScreen">
+      <div class="subtitle-top">Despedida del 2026</div>
+      <h1 class="intro-title" id="introTitle">Abi, tienes una carta esperando</h1>
+
+      <div class="envelope-wrapper locked" id="envelope" onclick="handleEnvelopeClick()">
+        <div class="flap"></div>
+        <div class="pocket"></div>
+        <div class="wax-seal" id="waxSeal">🔒</div>
+        <div class="envelope"></div>
+      </div>
+
+      <p class="tap-hint" id="tapHint">Podrás abrir esta carta a las 11:50 p.m. (hora México) ✨</p>
+
+      <div class="lock-box" id="lockBox">
+        <div class="lock-status">Tiempo restante para desbloquear</div>
+        <div class="lock-timer" id="lockTimer">--:--:--</div>
+        <div class="lock-status" id="lockSubstatus">Sincronizado con hora de México</div>
+      </div>
+    </section>
+
+    <section class="letter-container" id="letterContainer">
+      <div class="distance-bar">
+        <div class="city-clock">
+          <div class="city-name" id="miCiudadNombre"></div>
+          <div class="city-time" id="miHora">--:--</div>
+        </div>
+        <div class="distance-line"><span id="textoDistancia">Bajo el mismo cielo</span></div>
+        <div class="city-clock">
+          <div class="city-name" id="suCiudadNombre"></div>
+          <div class="city-time" id="suHora">--:--</div>
+        </div>
+      </div>
+
+      <article class="letter-paper">
+        <div class="letter-header">
+          <div class="letter-date" id="letterDate"></div>
+          <h2 class="letter-salutation" id="letterSalutation"></h2>
+        </div>
+
+        <div class="letter-body" id="letterBody"></div>
+
+        <div class="controls-row">
+          <button class="btn-ghost" onclick="showAllParagraphs()">Mostrar todo de golpe</button>
+        </div>
+      </article>
+
+      <div class="stars-box">
+        <h3>Cuatro estrellas para tu 2027</h3>
+        <p>Toca cada estrella para descubrir un deseo o promesa que guardé para ti:</p>
+        <div class="stars-grid" id="starsGrid"></div>
+        <div class="wish-display" id="wishDisplay">✨ Toca una estrella para revelarla...</div>
+      </div>
+
+      <div class="actions-final">
+        <button class="btn-primary" onclick="celebrateFinale()">Lanzar fuegos artificiales y corazones ✨</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CONFIG = {
+      destinatario: "Abi",
+      fecha: "Feliz Año Nuevo • 2027",
+      saludo: "Hola Abi,",
+
+      // 31 de diciembre de 2026 a las 11:50 p.m. hora México (CST / UTC-6)
+      unlockTimestampMs: Date.parse("2026-12-31T23:50:00-06:00"),
+
+      miCiudad: "Bogotá",
+      miZonaHoraria: "America/Bogota",
+      suCiudad: "México",
+      suZonaHoraria: "America/Mexico_City",
+      etiquetaDistancia: "Bajo el mismo cielo",
+
+      parrafos: [
+        "Espero que estés muy bien, esta carta es para desearte un Feliz Año nuevo, que todas tus metas que te propongas las hagas realidad, que pueda ser un mejor año, con grandes experiencias nuevas, donde puedas ser más feliz, que se queden atrás las cosas malas y sigan las buenas, donde las personas nunca te llegue a decepcionar de tal manera para que les dejes de hablar, que solo estés rodeada de personas las cuales siempre saquen una versión linda de ti.",
+        "Por otro lado te quiero agradecer por todo, por sacarme una risa, por hacerme enojar jaja, por hacer tanta estupidez que una queda como wtf ¿enserio tiene cerebro?, y sé que aveces puedo ser un poco pendejo y más cuando me enojo, pero quiero que sepas que pase lo que pase SIEMPRE estarás en mi corazón y en mis pensamientos, siempre estarás presente para mí, a pesar de tantas circunstancias pues aún seguimos acá, más que todo por el tema de la distancia, el cual a veces es frustrante por todas las cosas que quisiera hacer contigo, pero bueno, se que en algún momento todo eso se dará, también decirte que eres una persona especial, lo cual deberías saberlo, qué bueno para mí vales oro, vales todo, vales la pena, que con tu risa, con tus pendejadas, todo te hace tan……. ÚNICA",
+        "Ya por último quiero que sepas nuevamente lo mucho que te quiero, que te aprecio, espero que nunca olvides que estaré para ti, que trataré de acompañarte en cada momento, también espero que quieras que te acompañe en cada locura que pienses hacer, en cada logro que realices, pero sobre todo estar cuando nadie esté, quiero verte crecer, quiero ver cada momento especial de tu vida.",
+        "Te quiero Abi, te quiero Damabi ( aunque no te guste que te diga así jaja), te quiero minion…. TE AMO OJITOS LINDOS 🫶🏽❤️💛"
+      ],
+
+      estrellas: [
+        { titulo: "Estrella I", mensaje: "Un deseo: que nunca te falte un motivo para reír en 2027." },
+        { titulo: "Estrella II", mensaje: "Una promesa: seguir ahí aunque la distancia a veces pese." },
+        { titulo: "Estrella III", mensaje: "Un pendiente: cumplir todas esas cosas que aún tenemos por vivir." },
+        { titulo: "Estrella IV", mensaje: "Un gracias: por hacer que este 2026 fuera tan único. 🫶🏽❤️💛" }
+      ]
+    };
+
+    document.getElementById("introTitle").textContent = `${CONFIG.destinatario}, tienes una carta esperando`;
+    document.getElementById("letterDate").textContent = CONFIG.fecha;
+    document.getElementById("letterSalutation").textContent = CONFIG.saludo;
+    document.getElementById("miCiudadNombre").textContent = CONFIG.miCiudad;
+    document.getElementById("suCiudadNombre").textContent = CONFIG.suCiudad;
+    document.getElementById("textoDistancia").textContent = CONFIG.etiquetaDistancia;
+
+    function updateClocks() {
+      const now = new Date();
+      const fmt = (tz) => new Intl.DateTimeFormat("es-CO", {
+        timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: true
+      }).format(now);
+      document.getElementById("miHora").textContent = fmt(CONFIG.miZonaHoraria);
+      document.getElementById("suHora").textContent = fmt(CONFIG.suZonaHoraria);
+    }
+    updateClocks();
+    setInterval(updateClocks, 15000);
+
+    const envelopeEl = document.getElementById("envelope");
+    const waxSealEl = document.getElementById("waxSeal");
+    const tapHintEl = document.getElementById("tapHint");
+    const lockBoxEl = document.getElementById("lockBox");
+    const lockTimerEl = document.getElementById("lockTimer");
+    const lockSubstatusEl = document.getElementById("lockSubstatus");
+
+    let isUnlocked = false;
+    let isOpened = false;
+
+    function formatCountdown(diffMs) {
+      const totalSeconds = Math.max(0, Math.floor(diffMs / 1000));
+      const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
+      const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+      const seconds = String(totalSeconds % 60).padStart(2, "0");
+      return `${hours}:${minutes}:${seconds}`;
+    }
+
+    function updateUnlockState() {
+      const diff = CONFIG.unlockTimestampMs - Date.now();
+      if (diff <= 0) {
+        isUnlocked = true;
+        envelopeEl.classList.remove("locked");
+        waxSealEl.textContent = "2026";
+        tapHintEl.textContent = "Toca el sello de cera para abrirla ✨";
+        lockBoxEl.style.display = "none";
+      } else {
+        isUnlocked = false;
+        envelopeEl.classList.add("locked");
+        waxSealEl.textContent = "🔒";
+        lockTimerEl.textContent = formatCountdown(diff);
+        lockSubstatusEl.textContent = "Se abre a las 11:50 p.m. (31 dic • México)";
+      }
+    }
+
+    updateUnlockState();
+    setInterval(updateUnlockState, 1000);
+
+    function handleEnvelopeClick() {
+      if (isOpened) return;
+
+      if (!isUnlocked) {
+        envelopeEl.classList.remove("shake");
+        void envelopeEl.offsetWidth;
+        envelopeEl.classList.add("shake");
+        spawnFloatingEmojis(["🔒", "⏳", "✨"], 8);
+        return;
+      }
+
+      isOpened = true;
+      envelopeEl.classList.add("open");
+
+      setTimeout(() => {
+        document.getElementById("envelopeScreen").classList.add("hidden");
+        const container = document.getElementById("letterContainer");
+        container.classList.add("visible");
+        revealParagraphsSequentially();
+        celebrateFinale();
+      }, 850);
+    }
+
+    const bodyEl = document.getElementById("letterBody");
+    const pElements = CONFIG.parrafos.map(text => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      bodyEl.appendChild(p);
+      return p;
+    });
+
+    function revealParagraphsSequentially() {
+      pElements.forEach((p, idx) => {
+        setTimeout(() => p.classList.add("show"), idx * 950);
+      });
+    }
+
+    function showAllParagraphs() {
+      pElements.forEach(p => p.classList.add("show"));
+    }
+
+    const starsGrid = document.getElementById("starsGrid");
+    const wishDisplay = document.getElementById("wishDisplay");
+    CONFIG.estrellas.forEach((star) => {
+      const btn = document.createElement("button");
+      btn.className = "star-pill";
+      btn.textContent = "✦ " + star.titulo;
+      btn.onclick = () => {
+        btn.classList.add("opened");
+        wishDisplay.textContent = star.mensaje;
+        launchFireworksBurst(2);
+        spawnFloatingEmojis(["✨", "💛", "🫶🏽"], 10);
+      };
+      starsGrid.appendChild(btn);
+    });
+
+    const floatingLayer = document.getElementById("floatingLayer");
+    function spawnFloatingEmojis(pool, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement("div");
+        el.className = "float-emoji";
+        el.textContent = pool[Math.floor(Math.random() * pool.length)];
+        el.style.left = `${Math.random() * 94 + 3}%`;
+        el.style.animationDuration = `${Math.random() * 2.4 + 2.8}s`;
+        el.style.animationDelay = `${Math.random() * 0.45}s`;
+        floatingLayer.appendChild(el);
+        setTimeout(() => el.remove(), 5600);
+      }
+    }
+
+    function sendHug() {
+      spawnFloatingEmojis(["🫶🏽", "❤️", "💛", "✨", "🌟"], 20);
+      launchFireworksBurst(2);
+    }
+
+    function celebrateFinale() {
+      launchFireworksBurst(4);
+      spawnFloatingEmojis(["❤️", "💛", "🫶🏽", "✨", "🎆"], 24);
+    }
+
+    const canvas = document.getElementById("sky");
+    const ctx = canvas.getContext("2d");
+    let w, h;
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const stars = Array.from({ length: 110 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: Math.random() * 1.5 + 0.35,
+      a: Math.random() * Math.PI * 2,
+      s: Math.random() * 0.018 + 0.005
+    }));
+
+    const shootingStars = [];
+    function spawnShootingStar() {
+      shootingStars.push({
+        x: Math.random() * w * 0.8 + w * 0.1,
+        y: Math.random() * h * 0.35,
+        len: Math.random() * 90 + 60,
+        vx: -(Math.random() * 7 + 6),
+        vy: Math.random() * 3.5 + 2.5,
+        alpha: 1
+      });
+    }
+    setInterval(() => { if (Math.random() < 0.65) spawnShootingStar(); }, 2400);
+
+    const particles = [];
+    const palette = ["#f3e5ab", "#d4af37", "#ffd166", "#e63946", "#ff9f1c"];
+
+    function launchFireworksBurst(count = 3) {
+      for (let b = 0; b < count; b++) {
+        const cx = Math.random() * (w * 0.76) + w * 0.12;
+        const cy = Math.random() * (h * 0.45) + h * 0.1;
+        const baseColor = palette[Math.floor(Math.random() * palette.length)];
+        for (let i = 0; i < 44; i++) {
+          const angle = (Math.PI * 2 * i) / 44;
+          const speed = Math.random() * 4.2 + 1.2;
+          particles.push({
+            x: cx, y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            size: Math.random() * 2.4 + 1.1,
+            color: i % 3 === 0 ? "#fff3c4" : baseColor
+          });
+        }
+      }
+    }
+
+    setInterval(() => { if (Math.random() < 0.45) launchFireworksBurst(1); }, 3500);
+
+    function animate() {
+      ctx.clearRect(0, 0, w, h);
+
+      stars.forEach(st => {
+        st.a += st.s;
+        const op = 0.25 + Math.abs(Math.sin(st.a)) * 0.75;
+        ctx.fillStyle = `rgba(243, 229, 171, ${op})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const s = shootingStars[i];
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 238, 173, ${s.alpha})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x - s.vx * 5, s.y - s.vy * 5);
+        ctx.stroke();
+        ctx.restore();
+        s.x += s.vx;
+        s.y += s.vy;
+        s.alpha -= 0.022;
+        if (s.alpha <= 0) shootingStars.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.985;
+        p.vy = p.vy * 0.985 + 0.045;
+        p.alpha -= 0.015;
+        if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
